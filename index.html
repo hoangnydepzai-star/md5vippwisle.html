@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>SICBO SUNWIN – GOD MODE ELITE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+  --accent:#00ffd5;
+  --bg:#0b0f1f;
+  --card:#141a3a;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:radial-gradient(1200px 600px at 50% -200px,#14205a,#0b0f1f);
+  color:#fff;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;
+  display:flex;justify-content:center;align-items:center;min-height:100vh;
+}
+.app{width:390px;max-width:95vw}
+.card{
+  background:linear-gradient(180deg,#18205a,#141a3a);
+  border-radius:18px;padding:18px;
+  box-shadow:0 20px 50px rgba(0,0,0,.5);
+}
+h1{text-align:center;color:var(--accent);margin:6px 0 12px}
+input,textarea,button{
+  width:100%;padding:12px;margin-top:10px;
+  border-radius:12px;border:none;font-size:15px
+}
+textarea{min-height:90px;resize:none}
+button{
+  background:linear-gradient(90deg,var(--accent),#2effb7);
+  color:#000;font-weight:900
+}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.panel{
+  background:#0d1333;border-radius:14px;padding:12px;text-align:center
+}
+.panel .v{font-size:20px;font-weight:800;color:var(--accent)}
+.res{margin-top:12px;background:#0d1333;border-radius:14px;padding:14px}
+.sub{font-size:12px;color:#9aa}
+.hide{display:none}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- LOGIN -->
+<div class="card" id="login">
+  <h1>🎲 GOD MODE ELITE</h1>
+  <input id="k" placeholder="Nhập KEY VIP / ADMIN">
+  <button onclick="login()">MỞ TOOL</button>
+  <div class="sub" id="m"></div>
+</div>
+
+<!-- TOOL -->
+<div class="card hide" id="tool">
+  <h1>SICBO SUNWIN</h1>
+
+  <textarea id="h" placeholder="Nhập lịch sử: T X T T X / hoặc 11 9 14 8"></textarea>
+  <button onclick="run()">PHÂN TÍCH AI</button>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="sub">KHUYẾN NGHỊ</div>
+      <div class="v" id="dec">—</div>
+    </div>
+    <div class="panel">
+      <div class="sub">XÁC SUẤT</div>
+      <div class="v" id="cf">—%</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="sub">KELLY</div>
+      <div class="v" id="ke">—%</div>
+    </div>
+    <div class="panel">
+      <div class="sub">REGIME</div>
+      <div class="v" id="rg">—</div>
+    </div>
+  </div>
+
+  <div class="res" id="dt">
+    <div class="sub">Chi tiết AI hiển thị tại đây</div>
+  </div>
+
+  <button style="background:#0d1333;color:#aaa" onclick="logout()">❌ Thoát</button>
+</div>
+
+</div>
+
+<script>
+// ================= CONFIG =================
+// 🔴 ĐỔI THÀNH URL SERVER CỦA ANH
+const API_BASE = "https://YOUR-SERVER.onrender.com";
+const ADMIN_KEY = "abcfahh20113824";
+
+// ================= HELPERS =================
+const fp = () => btoa(navigator.userAgent + screen.width + screen.height);
+
+function parseHistory(raw){
+  let seq=[];
+  raw.toUpperCase().split(/[\s,]+/).forEach(x=>{
+    if(x==="T"||x==="TÀI") seq.push(1);
+    else if(x==="X"||x==="XỈU") seq.push(0);
+    else if(!isNaN(x)){
+      const n=parseInt(x,10);
+      seq.push(n>=11?1:0);
+    }
+  });
+  return seq;
+}
+
+// ================= AUTH =================
+function login(){
+  const key = document.getElementById("k").value.trim();
+  if(!key){ document.getElementById("m").innerText="❌ Chưa nhập key"; return; }
+  localStorage.setItem("vip_key", key);
+  document.getElementById("login").classList.add("hide");
+  document.getElementById("tool").classList.remove("hide");
+}
+function logout(){
+  localStorage.removeItem("vip_key");
+  location.reload();
+}
+
+// ================= CALL SERVER AI =================
+async function run(){
+  const raw = document.getElementById("h").value.trim();
+  const seq = parseHistory(raw);
+  if(seq.length < 6){ alert("Ít dữ liệu (>=6 phiên)"); return; }
+
+  try{
+    const res = await fetch(API_BASE + "/api/decide",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        key: localStorage.getItem("vip_key"),
+        device: fp(),
+        seq: seq
+      })
+    });
+    const d = await res.json();
+
+    if(d.action==="DENY"){ alert("KEY SAI"); return; }
+
+    if(d.action==="SKIP"){
+      document.getElementById("dec").innerText="BỎ";
+      document.getElementById("cf").innerText="—";
+      document.getElementById("ke").innerText="0%";
+      document.getElementById("rg").innerText=d.regime;
+      document.getElementById("dt").innerHTML =
+        `<div class="sub">Regime: ${d.regime}</div>`;
+      return;
+    }
+
+    document.getElementById("dec").innerText=d.side;
+    document.getElementById("cf").innerText=d.conf+"%";
+    document.getElementById("ke").innerText=(d.kelly*100).toFixed(1)+"%";
+    document.getElementById("rg").innerText=d.regime;
+    document.getElementById("dt").innerHTML =
+      `<div class="sub">p=${d.p} | Regime=${d.regime}</div>`;
+
+  }catch(e){
+    alert("Không kết nối được server");
+  }
+}
+
+// auto login nếu đã lưu key
+if(localStorage.getItem("vip_key")){
+  document.getElementById("login").classList.add("hide");
+  document.getElementById("tool").classList.remove("hide");
+}
+</script>
+</body>
+  </html>
